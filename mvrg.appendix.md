@@ -1,8 +1,14 @@
 # MVRG appendix
 
+- [A1. Component ablation](#a1-component-ablation)
+- [A2. Gaussian scale and kernel width](#a2-gaussian-scale-and-kernel-width)
+- [A3. Complexity and generation time](#a3-complexity-and-generation-time)
+- [A4. Gradient-budget comparison and HisarMod2019.1 variability](#a4-gradient-budget-comparison-and-hisarmod20191-variability)
+- [A5. Transfer under simulated perturbation-path fading](#a5-transfer-under-simulated-perturbation-path-fading)
+
 ## Evaluation protocol
 
-The evaluation implementation is intended for release in the OpenAMC framework. The follow-up used the stored attack sets from the test splits at SNRs 4, 6, …, 18 dB. RML2016.10b contains 8,000 signals with $L=128$ and 100 signals per SNR–class pair. HisarMod2019.1 contains 1,040 signals with $L=1024$ and five signals per pair. Signal IDs, I/Q samples, labels, and SNRs were verified against the test splits. The evaluation used legacy Nature checkpoints, with AWN as the surrogate and MCDformer, AMC-Net, MCLDNN, MsmcNet, and ResNet as targets. All six models classified every selected clean signal correctly. CTDNN with the historical ReLU classifier activation passed the eligibility check for the same signals. These checks establish a common clean-correct set for the transfer comparisons within each dataset.
+The follow-up used the stored attack sets from the test splits at SNRs 4, 6, …, 18 dB. RML2016.10b contains 8,000 signals with $L=128$ and 100 signals per SNR–class pair. HisarMod2019.1 contains 1,040 signals with $L=1024$ and five signals per pair. Signal IDs, I/Q samples, labels, and SNRs were verified against the test splits. The evaluation used legacy Nature checkpoints, with AWN as the surrogate and MCDformer, AMC-Net, MCLDNN, MsmcNet, and ResNet as targets. All six models classified every selected clean signal correctly. CTDNN with the historical ReLU classifier activation passed the eligibility check for the same signals. These checks establish a common clean-correct set for the transfer comparisons within each dataset.
 
 Transfer attack success rate (ASR) is the percentage of selected signals misclassified by a target after digital perturbation. The SNR groups have equal sizes within each dataset, so pooling their outcomes gives the same ASR as averaging the per-SNR rates. Every comparison within a dataset uses the same ordered signals and model checkpoints.
 
@@ -179,6 +185,8 @@ FCIAA and PNGD had shorter generation times with fewer derivatives per iteration
 
 ## A4. Gradient-budget comparison and HisarMod2019.1 variability
 
+The archived FEIG runs for Table 2 used 10 outer iterations. The historical MVRG settings remain unverified. The follow-up supplies a separate 30-iteration comparison.
+
 Table A7 combines both datasets under one protocol. All methods used 30 outer iterations, AWN as the surrogate, the same five targets, and the same ordered signals and per-SNR radius at nominal PSR −10 dB within each dataset. MVRG, FEIG, and VT-NI used 20 neighborhood or interpolation points per iteration. VT-NI used a neighborhood scale of $1.5\epsilon_s$, where $\epsilon_s$ is the shared bound on the generated perturbation. Fresh HisarMod2019.1 runs of MVRG and FEIG reproduced every previous target prediction.
 
 Table A7. Transfer ASR (%) in the matched 30-iteration AWN comparison. Mean is the average over five targets. Bold marks the highest ASR within each dataset.
@@ -199,3 +207,56 @@ Table A7. Transfer ASR (%) in the matched 30-iteration AWN comparison. Mean is t
 MVRG achieved the highest ASR for all five targets on both datasets. At the same executed gradient count as VT-NI, MVRG increased mean ASR by 6.77 pp on RML2016.10b and 8.75 pp on HisarMod2019.1.
 
 On the fresh HisarMod2019.1 comparison, the mean gain over FEIG was +6.15 pp with a 95% paired bootstrap interval of +4.63 to +7.63 pp at seed 2022. We resampled 20,000 times within the 208 SNR–class cells, keeping all five outcomes paired per signal. The previous three-seed sweep on these same 1,040 signals gave gains of +5.46 to +6.15 pp.
+
+## A5. Transfer under simulated perturbation-path fading
+
+The Fading-Invariant Method (FIM) wraps each receiver-side method in Table A7 at SNR 10 dB. The receiver perturbations use the same AWN surrogate, five target checkpoints, 30 attack iterations, and nominal PSR −10 dB as the digital-input comparison. For each method, the Neural Inverse Model (NIM) was fitted for 20 epochs on perturbations from 200 RML2016.10b signals and 52 HisarMod2019.1 signals using 200 simulated channels. Calibration was balanced by class. The remaining 800 RML2016.10b and 78 HisarMod2019.1 signals were held out from fitting. Each dataset uses the same split across methods. [Zhang et al., ICASSP 2025](https://doi.org/10.1109/ICASSP49660.2025.10890846)
+
+For evaluation, the same 30 held-out channel realizations per dataset apply path loss, shadowing, and Rayleigh fading to each perturbation before addition to the stored I/Q signal. The faded control sends the receiver-side perturbation through the channel and FIM first applies the fitted NIM. Both channel conditions use the same transmit norm for nonzero perturbations, calibrated from 200 independent pilot draws. The nominal path-loss settings were $K=1$, $d=10$, and $\gamma=2.7$, with up to 10% variation on 29 channel draws. The shadowing scale was 1 dB and the Rayleigh scale was 1. ASR is the fraction of held-out signal–channel pairs misclassified by each target. The receiver-only column in Table A9 evaluates the same signals directly.
+
+Table A8. Transfer ASR (%) with FIM at SNR 10 dB, averaged over 30 held-out channel realizations. Mean gives each of the five target classifiers equal weight. Bold marks the highest result within each dataset.
+
+| Dataset | Method | MCDformer | AMC-Net | MCLDNN | MsmcNet | ResNet | Mean |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| RML2016.10b | MVRG | 48.37 | **58.47** | **84.05** | **76.97** | **85.17** | **70.61** |
+| RML2016.10b | FEIG | **49.28** | 56.23 | 78.71 | 66.01 | 81.33 | 66.31 |
+| RML2016.10b | VT-NI | 41.42 | 51.80 | 77.46 | 70.68 | 81.15 | 64.50 |
+| RML2016.10b | FCIAA | 43.15 | 50.24 | 71.69 | 59.86 | 74.79 | 59.95 |
+| RML2016.10b | PNGD | 29.22 | 37.69 | 50.83 | 39.88 | 52.29 | 41.98 |
+| HisarMod2019.1 | MVRG | **35.68** | **52.95** | **67.01** | **59.23** | 37.65 | **50.50** |
+| HisarMod2019.1 | FEIG | 28.12 | 51.58 | 65.81 | 52.86 | **38.50** | 47.38 |
+| HisarMod2019.1 | VT-NI | 25.26 | 45.17 | 59.02 | 52.31 | 32.26 | 42.80 |
+| HisarMod2019.1 | FCIAA | 30.17 | 45.85 | 62.78 | 48.55 | 29.19 | 43.31 |
+| HisarMod2019.1 | PNGD | 30.34 | 45.56 | 62.48 | 48.46 | 32.48 | 43.86 |
+
+FEIG had the highest baseline mean ASR on both datasets. On RML2016.10b, MVRG reached 70.61% mean ASR under FIM, 4.29 pp above FEIG (66.31%). It led on four of five targets and 22 of 30 channels (0 ties, 8 losses). The paired 95% interval was +1.95 to +6.47 pp. On HisarMod2019.1, MVRG reached 50.50% mean ASR under FIM, 3.13 pp above FEIG (47.38%). It led on four of five targets and 26 of 30 channels (one tie, three losses). The paired 95% interval was −0.41 to +6.73 pp. The paired bootstrap resampled held-out signals within each modulation class and the 29 jittered channel draws, with the nominal channel held fixed. The resampling kept the methods and targets paired. MVRG also exceeded VT-NI on all 30 channels on both datasets, with mean gains of 6.10 and 7.70 pp, respectively.
+
+Table A9. Mean transfer ASR (%) across five targets for the receiver-only, faded control, and FIM conditions. Received PSR is the mean across channel realizations of the ratio in dB of summed received perturbation energy to summed stored signal energy.
+
+| Dataset | Method | Receiver only | Faded control | FIM | Faded PSR (dB) | FIM PSR (dB) |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| RML2016.10b | MVRG | 77.08 | 70.49 | 70.61 | −9.61 | −9.61 |
+| RML2016.10b | FEIG | 70.03 | 66.07 | 66.31 | −9.61 | −9.61 |
+| RML2016.10b | VT-NI | 71.45 | 63.80 | 64.50 | −9.62 | −9.62 |
+| RML2016.10b | FCIAA | 64.85 | 59.81 | 59.95 | −9.62 | −9.61 |
+| RML2016.10b | PNGD | 44.70 | 41.56 | 41.98 | −9.87 | −9.87 |
+| HisarMod2019.1 | MVRG | 53.33 | 50.16 | 50.50 | −9.66 | −9.66 |
+| HisarMod2019.1 | FEIG | 49.74 | 47.32 | 47.38 | −9.65 | −9.65 |
+| HisarMod2019.1 | VT-NI | 45.64 | 42.09 | 42.80 | −9.67 | −9.66 |
+| HisarMod2019.1 | FCIAA | 44.87 | 42.97 | 43.31 | −9.71 | −9.71 |
+| HisarMod2019.1 | PNGD | 47.95 | 43.61 | 43.86 | −9.71 | −9.71 |
+
+Mean received PSRs with FIM ranged from −9.87 to −9.61 dB across both datasets. On HisarMod2019.1, FCIAA and PNGD each yielded one zero receiver perturbation, which remained zero in both channel conditions. Adding the NIM changed the MVRG mean ASR by +0.12 pp on RML2016.10b and +0.34 pp on HisarMod2019.1 relative to the faded control. MVRG retained the highest mean ASR with both the faded control and FIM.
+
+Table A10. Paired differences in mean transfer ASR with FIM, computed as MVRG minus each baseline. Wins, ties, and losses compare five-target mean ASR within each of the 30 simulated channels. The paired intervals use 5,000 bootstrap resamples.
+
+| Dataset | Baseline | MVRG mean gap (pp) | Paired 95% interval (pp) | Channel wins/ties/losses |
+| --- | --- | ---: | ---: | ---: |
+| RML2016.10b | FEIG | +4.29 | +1.95 to +6.47 | 22/0/8 |
+| RML2016.10b | VT-NI | +6.10 | +5.05 to +7.17 | 30/0/0 |
+| RML2016.10b | FCIAA | +10.66 | +8.59 to +12.59 | 30/0/0 |
+| RML2016.10b | PNGD | +28.62 | +26.03 to +31.07 | 30/0/0 |
+| HisarMod2019.1 | FEIG | +3.13 | −0.41 to +6.73 | 26/1/3 |
+| HisarMod2019.1 | VT-NI | +7.70 | +5.63 to +9.88 | 30/0/0 |
+| HisarMod2019.1 | FCIAA | +7.20 | +3.58 to +10.74 | 30/0/0 |
+| HisarMod2019.1 | PNGD | +6.64 | +3.12 to +10.27 | 30/0/0 |
